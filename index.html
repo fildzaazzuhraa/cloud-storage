@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Storage Dashboard</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    display:flex;
+    background:#f4f7fc;
+}
+
+/* SIDEBAR */
+.sidebar{
+    width:250px;
+    height:100vh;
+    background:linear-gradient(180deg,#2563eb,#4f46e5);
+    color:white;
+    padding:25px;
+    position:fixed;
+}
+
+.logo{
+    font-size:24px;
+    font-weight:bold;
+    margin-bottom:40px;
+}
+
+.menu a{
+    display:block;
+    color:white;
+    text-decoration:none;
+    padding:12px;
+    border-radius:10px;
+    margin-bottom:10px;
+}
+
+.menu a:hover{
+    background:rgba(255,255,255,.2);
+}
+
+/* MAIN */
+.main{
+    margin-left:250px;
+    width:100%;
+    padding:25px;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+}
+
+.profile{
+    background:white;
+    padding:10px 20px;
+    border-radius:30px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 3px 10px rgba(0,0,0,.08);
+}
+
+.card h2{
+    color:#2563eb;
+}
+
+.storage,
+.upload{
+    background:white;
+    margin-top:20px;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 3px 10px rgba(0,0,0,.08);
+}
+
+.progress{
+    height:20px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+    margin-top:10px;
+}
+
+.progress-bar{
+    width:0%;
+    height:100%;
+    background:linear-gradient(90deg,#2563eb,#4f46e5);
+}
+
+button{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:10px 18px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1d4ed8;
+}
+
+.search{
+    margin-top:20px;
+}
+
+.search input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+.files{
+    margin-top:20px;
+}
+
+.file-card{
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+
+.delete{
+    background:red;
+}
+
+.delete:hover{
+    background:darkred;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <div class="logo">☁ CloudDrive</div>
+
+    <div class="menu">
+
+        <a href="#" onclick="showPage('dashboard')">
+            🏠 Dashboard
+        </a>
+
+        <a href="#" onclick="showPage('files')">
+            📁 My Files
+        </a>
+
+    </div>
+
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <h1>Cloud Storage Dashboard</h1>
+
+        <div class="profile">
+            👤 User
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardPage">
+
+        <div class="cards">
+
+            <div class="card">
+                <p>Total Files</p>
+                <h2 id="totalFiles">0</h2>
+            </div>
+
+            <div class="card">
+                <p>Storage Used</p>
+                <h2 id="storageUsed">0 MB</h2>
+            </div>
+
+            <div class="card">
+                <p>Cloud Status</p>
+                <h2>Online</h2>
+            </div>
+
+        </div>
+
+        <div class="storage">
+
+            <h3>Storage Usage</h3>
+
+            <div class="progress">
+                <div class="progress-bar"></div>
+            </div>
+
+            <p id="storageText"
+            style="margin-top:10px;">
+            0 MB dari 15 GB digunakan
+            </p>
+
+        </div>
+
+        <div class="upload">
+
+            <h3>Upload File</h3>
+            <br>
+
+            <input type="file" id="fileInput">
+
+            <button onclick="uploadFile()">
+                Upload
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- FILES -->
+    <div id="filesPage" style="display:none;">
+
+        <h2>My Files</h2>
+
+        <div class="search">
+
+            <input
+            type="text"
+            placeholder="Cari file..."
+            onkeyup="searchFile(this.value)">
+
+        </div>
+
+        <div class="files" id="fileList">
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const maxStorage = 15 * 1024; // 15 GB dalam MB
+let files = [];
+
+function showPage(page){
+
+    document.getElementById("dashboardPage")
+    .style.display = "none";
+
+    document.getElementById("filesPage")
+    .style.display = "none";
+
+    if(page === "dashboard"){
+        document.getElementById("dashboardPage")
+        .style.display = "block";
+    }
+
+    if(page === "files"){
+        document.getElementById("filesPage")
+        .style.display = "block";
+    }
+}
+
+function uploadFile(){
+
+    let input =
+    document.getElementById("fileInput");
+
+    if(input.files.length === 0){
+        alert("Pilih file terlebih dahulu!");
+        return;
+    }
+
+    let file = input.files[0];
+
+    files.push({
+        name:file.name,
+        size:file.size / 1024 / 1024
+    });
+
+    renderFiles();
+
+    input.value = "";
+}
+
+function deleteFile(index){
+
+    files.splice(index,1);
+
+    renderFiles();
+}
+
+function renderFiles(data = files){
+
+    let list =
+    document.getElementById("fileList");
+
+    list.innerHTML = "";
+
+    let totalSize = 0;
+
+    files.forEach(file=>{
+        totalSize += file.size;
+    });
+
+    data.forEach((file,index)=>{
+
+        list.innerHTML += `
+        <div class="file-card">
+
+            <div>
+                <b>${file.name}</b><br>
+                <small>${file.size.toFixed(2)} MB</small>
+            </div>
+
+            <button class="delete"
+            onclick="deleteFile(${index})">
+            Hapus
+            </button>
+
+        </div>
+        `;
+    });
+
+    document.getElementById("totalFiles")
+    .innerText = files.length;
+
+    document.getElementById("storageUsed")
+    .innerText = totalSize.toFixed(2) + " MB";
+
+    let percent =
+    (totalSize / maxStorage) * 100;
+
+    document.querySelector(".progress-bar")
+    .style.width = percent + "%";
+
+    document.getElementById("storageText")
+    .innerText =
+    totalSize.toFixed(2) +
+    " MB dari 15 GB digunakan";
+}
+
+function searchFile(keyword){
+
+    let result = files.filter(file =>
+    file.name.toLowerCase()
+    .includes(keyword.toLowerCase())
+    );
+
+    renderFiles(result);
+}
+
+renderFiles();
+
+</script>
+
+</body>
+</html>
